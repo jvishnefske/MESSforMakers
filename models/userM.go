@@ -54,7 +54,7 @@ type User struct {
 
 // Get one user (need user ID populated)
 func (um *UserModel) Get(id int) (*User, error) {
-	if !(id > 0) {
+	if id <= 0 {
 		return nil, fmt.Errorf("Did not recognize user id")
 	}
 	q := um.DB.Rebind("SELECT id, name, username, dob, phone FROM member WHERE id = ?")

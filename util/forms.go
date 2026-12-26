@@ -142,10 +142,10 @@ func (f *Form) Valid() bool {
 	return len(f.Errors) == 0
 }
 
-// IntOK returns an int and an OK flag if the string can be converted to an int between max and min inclusive
-func IntOK(val string, min, max int) (int, bool) {
+// IntOK returns an int and an OK flag if the string can be converted to an int between lo and hi inclusive
+func IntOK(val string, lo, hi int) (int, bool) {
 	n, err := strconv.Atoi(val)
-	if err != nil || n < min || n > max {
+	if err != nil || n < lo || n > hi {
 		return 0, false
 	}
 	return n, true
