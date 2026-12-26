@@ -29,7 +29,7 @@ type application struct {
 func newApplication(config *util.Config) (*application, error) {
 
 	//Set up a logger middleware
-	logger, err := util.NewLogger("makeict.log", config.Logger.DumpRequest, util.DEBUG) //KNOWN BUG, first arg is ignored
+	logger, err := util.NewLogger("makeict.log", config.Logger.DumpRequest, util.DEBUG)
 	if err != nil {
 		return nil, fmt.Errorf("Error creating logger :: %v", err)
 	}
@@ -49,9 +49,10 @@ func newApplication(config *util.Config) (*application, error) {
 	if err != nil {
 		return nil, fmt.Errorf("Error initializing database :: %v", err)
 	}
-	//TODO this secret should probably come from the config
-	session := sessions.New([]byte("H97LwY3g5X5W0AJjdw4yEIZCIasiU2FRg"))
+	session := sessions.New([]byte(config.App.SessionSecret))
 	session.Lifetime = 12 * time.Hour
+	// HttpOnly and SameSite=Lax are the library defaults; Secure needs TLS.
+	session.Secure = config.TLSEnabled()
 	app.Session = session
 	app.DB = db
 	app.port = config.App.Port

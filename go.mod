@@ -9,4 +9,5 @@ require (
 	github.com/jmoiron/sqlx v1.2.0
 	github.com/justinas/alice v0.0.0-20171023064455-03f45bd4b7da
 	github.com/lib/pq v1.1.1
+	golang.org/x/crypto v0.0.0-20181009213950-7c1a557ab941
 )

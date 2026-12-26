@@ -55,14 +55,14 @@ func makeMatcher(m string) func(*http.Request, *mux.RouteMatch) bool {
 	}
 }
 
-//return a generic error for routes that are in the table but controllers are not ready
+// return a generic error for routes that are in the table but controllers are not ready
 func noRoute(msg string) func(w http.ResponseWriter, r *http.Request) {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, fmt.Sprintf("no handler for %s: ", msg))
 	})
 }
 
-//Prevent directory listings:
+// Prevent directory listings:
 type noListFileSystem struct {
 	fs http.FileSystem
 }

@@ -12,6 +12,9 @@
 	},
 	"app_settings": {
 		"port":8080,
-		"host":"localhost"
+		"host":"localhost",
+		"tls_cert_file":"",
+		"tls_key_file":"",
+		"session_secret":""
 	}
 }
