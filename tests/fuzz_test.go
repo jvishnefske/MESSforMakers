@@ -41,6 +41,14 @@ func FuzzValidateSignup(f *testing.F) {
 
 func checkAcceptedSignup(t *testing.T, v url.Values, s *controllers.Signup) {
 	t.Helper()
+	checkSignupText(t, v, s)
+	checkSignupLimits(t, s)
+	checkSignupDOB(t, v, s)
+	checkSignupMembership(t, v, s)
+}
+
+func checkSignupText(t *testing.T, v url.Values, s *controllers.Signup) {
+	t.Helper()
 	if s.Name != v.Get(controllers.FieldName) || s.Email != v.Get(controllers.FieldEmail) ||
 		s.Password != v.Get(controllers.FieldPassword) || s.Phone != v.Get(controllers.FieldPhone) {
 		t.Fatalf("values changed: %+v from %v", s, v)
@@ -53,6 +61,10 @@ func checkAcceptedSignup(t *testing.T, v url.Values, s *controllers.Signup) {
 			t.Fatal("blank required field accepted")
 		}
 	}
+}
+
+func checkSignupLimits(t *testing.T, s *controllers.Signup) {
+	t.Helper()
 	switch {
 	case utf8.RuneCountInString(s.Name) > controllers.MaxNameLen:
 		t.Fatal("over-long name accepted")
@@ -62,7 +74,12 @@ func checkAcceptedSignup(t *testing.T, v url.Values, s *controllers.Signup) {
 		t.Fatal("password bcrypt would truncate accepted")
 	case !util.EmailRegEx.MatchString(s.Email) || !util.PhoneRegEx.MatchString(s.Phone):
 		t.Fatal("email or phone accepted without matching its pattern")
-	case s.DOB.After(fixedNow) || s.DOB.Year() < util.MinDOBYear:
+	}
+}
+
+func checkSignupDOB(t *testing.T, v url.Values, s *controllers.Signup) {
+	t.Helper()
+	if s.DOB.After(fixedNow) || s.DOB.Year() < util.MinDOBYear {
 		t.Fatalf("date of birth %v out of range", s.DOB)
 	}
 	m, errM := strconv.Atoi(v.Get(controllers.FieldDOBMonth))
@@ -70,6 +87,10 @@ func checkAcceptedSignup(t *testing.T, v url.Values, s *controllers.Signup) {
 	if errM != nil || errD != nil || int(s.DOB.Month()) != m || s.DOB.Day() != d || s.DOB.Format("2006") != v.Get(controllers.FieldDOBYear) {
 		t.Fatalf("date fields %v parsed as %v", v, s.DOB)
 	}
+}
+
+func checkSignupMembership(t *testing.T, v url.Values, s *controllers.Signup) {
+	t.Helper()
 	option := v.Get(controllers.FieldMembershipOption)
 	if v.Get(controllers.FieldMemberSignup) != "on" {
 		if s.MembershipOption != 0 {
@@ -151,22 +172,40 @@ func FuzzRequestSummary(f *testing.F) {
 
 		got := util.RequestSummary(r)
 
-		for _, h := range []string{"Cookie", "Authorization"} {
-			if !strings.Contains(got, h+": \""+util.Redacted+"\"\n") {
-				t.Fatalf("%s not redacted:\n%s", h, got)
-			}
-		}
-		canonical := strings.ToLower(name)
-		sensitive := map[string]bool{"cookie": true, "authorization": true, "proxy-authorization": true, "set-cookie": true, "x-api-key": true, "x-csrf-token": true}
-		if sensitive[canonical] && secret != util.Redacted && secret != note && strings.Contains(got, fmt.Sprintf(": %q\n", secret)) {
+		checkRedacted(t, got, "Cookie", "Authorization")
+		if isSensitiveHeader(name) && secret != util.Redacted && secret != note && strings.Contains(got, fmt.Sprintf(": %q\n", secret)) {
 			t.Fatalf("value of %q leaked:\n%s", name, got)
 		}
-		lines := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
-		for _, l := range lines[1:] {
-			i := strings.Index(l, ": \"")
-			if i < 0 || !strings.HasSuffix(l, "\"") {
-				t.Fatalf("value broke out of its line %q:\n%s", l, got)
-			}
-		}
+		checkOneEntryPerLine(t, got)
 	})
+}
+
+var sensitiveHeaderNames = map[string]bool{
+	"cookie": true, "authorization": true, "proxy-authorization": true,
+	"set-cookie": true, "x-api-key": true, "x-csrf-token": true,
+}
+
+func isSensitiveHeader(name string) bool {
+	return sensitiveHeaderNames[strings.ToLower(name)]
+}
+
+func checkRedacted(t *testing.T, summary string, headers ...string) {
+	t.Helper()
+	for _, h := range headers {
+		if !strings.Contains(summary, h+": \""+util.Redacted+"\"\n") {
+			t.Fatalf("%s not redacted:\n%s", h, summary)
+		}
+	}
+}
+
+// checkOneEntryPerLine fails when any line after the request line is not a
+// `name: "quoted value"` entry, which is how a forged log line would show.
+func checkOneEntryPerLine(t *testing.T, summary string) {
+	t.Helper()
+	lines := strings.Split(strings.TrimSuffix(summary, "\n"), "\n")
+	for _, l := range lines[1:] {
+		if !strings.Contains(l, ": \"") || !strings.HasSuffix(l, "\"") {
+			t.Fatalf("value broke out of its line %q:\n%s", l, summary)
+		}
+	}
 }
