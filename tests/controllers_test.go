@@ -46,3 +46,16 @@ func TestDefaultDataUsesRootRelativeLinks(t *testing.T) {
 		t.Errorf("Root = %q, want a root-relative \"/\"", td.Root)
 	}
 }
+
+func TestErrorHandlers(t *testing.T) {
+	for _, tc := range []struct {
+		h    http.HandlerFunc
+		code int
+	}{{controllers.NotFound, http.StatusNotFound}, {controllers.MethodNotAllowed, http.StatusMethodNotAllowed}} {
+		rec := httptest.NewRecorder()
+		tc.h(rec, httptest.NewRequest("GET", "/nope", nil))
+		if rec.Code != tc.code {
+			t.Errorf("status = %d, want %d", rec.Code, tc.code)
+		}
+	}
+}

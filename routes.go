@@ -7,6 +7,8 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/justinas/alice"
+
+	"github.com/makeict/MESSforMakers/controllers"
 )
 
 func (a *application) appRouter() {
@@ -42,7 +44,8 @@ func (a *application) appRouter() {
 	router.HandleFunc("/user/{id:[0-9]+}/waiver", noRoute("show waiver")).Methods("GET")
 	router.HandleFunc("/user/{id:[0-9]+}/waiver", noRoute("delete waiver")).Methods("POST").MatcherFunc(makeMatcher("delete"))
 
-	//TODO: need to implement handlers for 404 and 405, then implement router.NotFoundHandler and router.MethodNotAllowedHandler
+	router.NotFoundHandler = http.HandlerFunc(controllers.NotFound)
+	router.MethodNotAllowedHandler = http.HandlerFunc(controllers.MethodNotAllowed)
 
 	//set the app router. Alice will pass all the requests through the middleware chain first,
 	//then to the functions defined above

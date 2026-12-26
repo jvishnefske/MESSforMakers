@@ -14,6 +14,12 @@ import (
 	"github.com/makeict/MESSforMakers/views"
 )
 
+// Template and message names shared by the user handlers.
+const (
+	signupPage     = "signup.gohtml"
+	errDefaultData = "could not generate default data"
+)
+
 // UserController implements the handlers required for user management
 type UserController struct {
 	Controller
@@ -38,12 +44,12 @@ func (uc *UserController) SignupForm() func(http.ResponseWriter, *http.Request) 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		td, err := uc.DefaultData(r)
 		if err != nil {
-			http.Error(w, "could not generate default data", http.StatusInternalServerError)
+			http.Error(w, errDefaultData, http.StatusInternalServerError)
 			return
 		}
 		td.Add("Form", util.NewForm(nil))
 
-		if err := uc.UserView.Render(w, r, "signup.gohtml", td); err != nil {
+		if err := uc.UserView.Render(w, r, signupPage, td); err != nil {
 			uc.serverError(w, err)
 			return
 		}
@@ -64,7 +70,7 @@ func (uc *UserController) List() func(http.ResponseWriter, *http.Request) {
 
 		td, err := uc.DefaultData(r)
 		if err != nil {
-			http.Error(w, "could not generate default data", http.StatusInternalServerError)
+			http.Error(w, errDefaultData, http.StatusInternalServerError)
 			return
 		}
 		td.Add("Users", users)
@@ -132,7 +138,9 @@ func (uc *UserController) New() func(http.ResponseWriter, *http.Request) {
 			form.Set(FieldPasswordConfirm, "")
 
 			td.Add("Form", form)
-			uc.UserView.Render(w, r, "signup.gohtml", td)
+			if err := uc.UserView.Render(w, r, signupPage, td); err != nil {
+				uc.serverError(w, err)
+			}
 			return
 		}
 
@@ -151,7 +159,7 @@ func (uc *UserController) New() func(http.ResponseWriter, *http.Request) {
 
 			td, err2 := uc.DefaultData(r)
 			if err2 != nil {
-				http.Error(w, "could not generate default data", http.StatusInternalServerError)
+				http.Error(w, errDefaultData, http.StatusInternalServerError)
 				return
 			}
 
@@ -163,7 +171,9 @@ func (uc *UserController) New() func(http.ResponseWriter, *http.Request) {
 			td.Flash = "Could not save user"
 
 			td.Add("Form", form)
-			uc.UserView.Render(w, r, "signup.gohtml", td)
+			if err := uc.UserView.Render(w, r, signupPage, td); err != nil {
+				uc.serverError(w, err)
+			}
 			return
 		}
 

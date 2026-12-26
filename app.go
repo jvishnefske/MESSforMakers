@@ -7,6 +7,7 @@ import (
 
 	"github.com/golangcollege/sessions"
 	"github.com/jmoiron/sqlx"
+	// Registers the "postgres" driver that models.InitDB opens through database/sql.
 	_ "github.com/lib/pq"
 
 	"github.com/makeict/MESSforMakers/controllers"
