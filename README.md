@@ -31,6 +31,20 @@ After you have worked on your feature and have it working you can submit a pull 
 ### How will all this code be tested?
 At this time, with very little written in the way of code or tests, the plan is to use acceptance testing to make sure that routes, validation, server responses, etc are working.  Unit tests may be used in some cases to prove that specific bugs are fixed and prevent regression.
 
+# Configuration, TLS and secrets
+Copy `config.json.example` to `config.json` (git-ignored) and fill in the database settings. Two more settings are read from the environment so they never have to sit in a file:
+
+| Variable | Setting | Notes |
+| --- | --- | --- |
+| `MESS_SESSION_SECRET` | `app_settings.session_secret` | Required, exactly 32 bytes; `openssl rand -base64 24` makes one. |
+| `MESS_TLS_CERT_FILE` / `MESS_TLS_KEY_FILE` | `app_settings.tls_cert_file` / `tls_key_file` | Set both to serve HTTPS only (session cookie gets `Secure`, HSTS is sent). Leave both empty only behind a TLS-terminating proxy. |
+
+For local development, `scripts/gen-dev-secrets.sh` writes a throwaway self-signed certificate for localhost to `tls/` and the three variables to `.env.dev`; both are git-ignored. Then run `set -a; . ./.env.dev; set +a; go run .` and open https://localhost:8080 (accept the self-signed certificate).
+
+Request logging (`logger_settings.dump_request`) is a debug aid and is off by default; when on it logs the request line and headers with cookies and other credentials redacted, never the body.
+
+Tests live in `tests/` (`go test ./...`); see `tests/README.md` for the fuzz targets.
+
 # Setting up with Cloud9
 Cloud9 has PostgreSQL, Git, and Go already set up and is a workable Go IDE, so it's easy for someone new to Go or software development to use for getting started. This guide does assume you are familiar with git, and creating and navigating directories on Linux.
 1. Go to [Cloud9](https://c9.io)

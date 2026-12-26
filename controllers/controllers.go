@@ -14,6 +14,14 @@ import (
 	"github.com/makeict/MESSforMakers/views"
 )
 
+// RootPath is the prefix templates put in front of every internal link.
+const RootPath = "/"
+
+// UserPath is the page of the user with the given ID.
+func UserPath(id int) string {
+	return fmt.Sprintf("%suser/%d", RootPath, id)
+}
+
 // Users interface defines the methods that a Users model must fulfill. Allows mocking with a fake database for testing.
 type Users interface {
 	Get(int) (*models.User, error)
@@ -45,8 +53,9 @@ func (c *Controller) setup(cfg *util.Config, um Users, l *util.Logger, s *sessio
 // DefaultData ia the method to generate required default template data and return template object
 func (c *Controller) DefaultData(r *http.Request) (*views.TemplateData, error) {
 	td := &views.TemplateData{}
-	td.Root = fmt.Sprintf("http://%s:%d/", c.AppConfig.App.Host, c.AppConfig.App.Port)
-	c.Logger.Printf("Added root path: %s", td.Root)
+	// Root-relative links keep the page on the scheme and host it was served from
+	// (HTTPS when TLS is configured or a TLS proxy fronts the app).
+	td.Root = RootPath
 	td.Flash = c.Session.PopString(r, "flash")
 	return td, nil
 }

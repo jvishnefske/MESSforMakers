@@ -3,3 +3,9 @@ makeict.log
 config.json
 *.exe
 .vscode
+# Local TLS material and secrets: generate with scripts/gen-dev-secrets.sh, never commit.
+/tls/
+*.pem
+*.key
+.env
+.env.*

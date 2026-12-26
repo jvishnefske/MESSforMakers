@@ -69,7 +69,7 @@ func (v *View) LoadTemplates(f string) error {
 
 }
 
-//AddMap is useful for controllers when there are many values to be added to the DataStore
+// AddMap is useful for controllers when there are many values to be added to the DataStore
 func (d *TemplateData) AddMap(ms ...map[string]interface{}) {
 	if d.Data == nil {
 		d.Data = make(map[string]interface{})
@@ -81,7 +81,7 @@ func (d *TemplateData) AddMap(ms ...map[string]interface{}) {
 	}
 }
 
-//Add is useful for views when just a single value needs to be added
+// Add is useful for views when just a single value needs to be added
 func (d *TemplateData) Add(k string, v interface{}) {
 	if d.Data == nil {
 		d.Data = make(map[string]interface{})

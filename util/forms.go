@@ -88,6 +88,14 @@ func (f *Form) MaxLength(field string, d int) {
 	}
 }
 
+// MaxBytes takes a field name and an int, will add an error to the form if the value in the field is longer than that many bytes.
+// Useful where a limit is in bytes rather than characters, such as the password hash input.
+func (f *Form) MaxBytes(field string, d int) {
+	if len(f.Get(field)) > d {
+		f.Errors.Add(field, fmt.Sprintf("This field is too long (Max %d bytes)", d))
+	}
+}
+
 // PermittedValues takes the name of a form field and a list of possible options. Will add an error if the value is not in the list of options.
 // Useful for making sure radio buttons are not tampered with.
 func (f *Form) PermittedValues(field string, opts ...string) {
@@ -134,7 +142,7 @@ func (f *Form) Valid() bool {
 	return len(f.Errors) == 0
 }
 
-//IntOK returns an int and an OK flag if the string can be converted to an int between max and min inclusive
+// IntOK returns an int and an OK flag if the string can be converted to an int between max and min inclusive
 func IntOK(val string, min, max int) (int, bool) {
 	n, err := strconv.Atoi(val)
 	if err != nil || n < min || n > max {

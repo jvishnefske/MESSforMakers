@@ -10,13 +10,13 @@ import (
 	"github.com/makeict/MESSforMakers/views"
 )
 
-//StaticController implements the handlers required for basic navigation pages
+// StaticController implements the handlers required for basic navigation pages
 type StaticController struct {
 	Controller
 	StaticView views.View
 }
 
-//Initialize performs the required setup for a static controller
+// Initialize performs the required setup for a static controller
 func (sc *StaticController) Initialize(cfg *util.Config, um Users, l *util.Logger, s *sessions.Session) error {
 	sc.setup(cfg, um, l, s)
 	sc.StaticView = views.View{}

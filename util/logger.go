@@ -11,14 +11,14 @@ import (
 //TODO Check out this article for ideas on improving the logger
 //https://www.ardanlabs.com/blog/2013/11/using-log-package-in-go.html
 
-//Constants for accepting parameters indicating where logged messages should be output. Currently unused.
+// Constants for accepting parameters indicating where logged messages should be output. Currently unused.
 const (
 	FileOnly      = "fileonly"
 	FileAndStdout = "fileandstdout"
 	StdoutOnly    = "sdtoutonly"
 )
 
-//Flags used for selecting the info-only logging or debug level.
+// Flags used for selecting the info-only logging or debug level.
 const (
 	DEBUG = 0
 	INFO  = 1
@@ -35,9 +35,8 @@ type Logger struct {
 // NewLogger takes a string and some options and initializes a logger
 func NewLogger(logfile string, dr bool, level int) (*Logger, error) {
 
-	//Setup file logging
-	//TODO make the output file a parameter that can be defined in config.json
-	f, err := os.OpenFile("makeict.log", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
+	// Setup file logging. The log can hold user data, so only the owner may read it.
+	f, err := os.OpenFile(logfile, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0600)
 	if err != nil {
 		return nil, fmt.Errorf("Error opening log file: %v", err)
 	}
@@ -55,12 +54,12 @@ func NewLogger(logfile string, dr bool, level int) (*Logger, error) {
 	return &logger, err
 }
 
-//Close should be deferred any time writing to a file is selected
+// Close should be deferred any time writing to a file is selected
 func (l *Logger) Close() {
 	l.file.Close()
 }
 
-//SetLevel allows changing the log level after a logger has been created.
+// SetLevel allows changing the log level after a logger has been created.
 func (l *Logger) SetLevel(lev int) error {
 	if lev == DEBUG || lev == INFO {
 		l.level = lev
@@ -69,7 +68,7 @@ func (l *Logger) SetLevel(lev int) error {
 	return errors.New("Level not recognized")
 }
 
-//Debug extends fmt.Print to only log messages if the log level is set to DEBUG
+// Debug extends fmt.Print to only log messages if the log level is set to DEBUG
 func (l *Logger) Debug(s ...interface{}) {
 	if l.level <= DEBUG {
 		l.SetPrefix("DEBUG: ")
@@ -78,7 +77,7 @@ func (l *Logger) Debug(s ...interface{}) {
 	}
 }
 
-//Debugf extends fmt.Printf to only log messages if the log level is set to DEBUG
+// Debugf extends fmt.Printf to only log messages if the log level is set to DEBUG
 func (l *Logger) Debugf(s string, data ...interface{}) {
 	if l.level <= DEBUG {
 		l.SetPrefix("DEBUG: ")
@@ -87,7 +86,7 @@ func (l *Logger) Debugf(s string, data ...interface{}) {
 	}
 }
 
-//Info extends fmt.Print
+// Info extends fmt.Print
 func (l *Logger) Info(s ...interface{}) {
 	if l.level <= INFO {
 		l.SetPrefix("INFO: ")
@@ -96,7 +95,7 @@ func (l *Logger) Info(s ...interface{}) {
 	}
 }
 
-//Infof extends fmt.Printf
+// Infof extends fmt.Printf
 func (l *Logger) Infof(format string, data ...interface{}) {
 	if l.level <= INFO {
 		l.SetPrefix("INFO: ")

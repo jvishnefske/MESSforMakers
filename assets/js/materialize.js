@@ -1718,7 +1718,7 @@ $jscomp.polyfill = function (e, r, p, m) {
     }function f(a) {
       if (g[a]) g[a](g);
     }function e() {
-      g.remaining && !0 !== g.remaining && g.remaining--;
+      if (g.remaining && g.remaining !== true) g.remaining--;
     }function k(a) {
       var k = g.duration,
           n = g.offset,
@@ -6471,7 +6471,7 @@ $jscomp.polyfill = function (e, r, p, m) {
       _this37.isOpen = false;
       _this37.count = 0;
       _this37.activeIndex = -1;
-      _this37.oldVal;
+      _this37.oldVal = undefined;
       _this37.$inputField = _this37.$el.closest('.input-field');
       _this37.$active = $();
       _this37._mousedown = false;
@@ -11484,7 +11484,7 @@ $jscomp.polyfill = function (e, r, p, m) {
         var tapTargetTextAlign = isBottom ? 'bottom' : 'top';
 
         // Calculating wave
-        var tapTargetWaveWidth = originWidth > originHeight ? originWidth * 2 : originWidth * 2;
+        var tapTargetWaveWidth = Math.max(originWidth, originHeight) * 2;
         var tapTargetWaveHeight = tapTargetWaveWidth;
         var tapTargetWaveTop = tapTargetHeight / 2 - tapTargetWaveHeight / 2;
         var tapTargetWaveLeft = tapTargetWidth / 2 - tapTargetWaveWidth / 2;
