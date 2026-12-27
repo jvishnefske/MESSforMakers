@@ -27,7 +27,10 @@ type TemplateData struct {
 
 // Render writes the template and data to the provided writer
 func (v *View) Render(w http.ResponseWriter, r *http.Request, page string, td *TemplateData) error {
-	t := v.TemplateCache[page]
+	t, ok := v.TemplateCache[page]
+	if !ok {
+		return fmt.Errorf("no template named %q", page)
+	}
 	return t.ExecuteTemplate(w, page, td)
 
 }
