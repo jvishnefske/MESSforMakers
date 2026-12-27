@@ -1,7 +1,7 @@
 # Tests
 
 Black-box unit tests and Go native fuzz tests for the MESSforMakers packages.
-SonarCloud analyses this directory as test code (`sonar.tests` in `.sonarcloud.properties`).
+SonarCloud analyses this directory as test code (`sonar.tests` in `sonar-project.properties`; `app_test.go` at the root holds the tests of package main).
 
     go test ./...                 # unit tests, plus one pass over each fuzz seed corpus
 

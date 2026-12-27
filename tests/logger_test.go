@@ -48,3 +48,34 @@ func TestNewLoggerRejectsUnknownLevel(t *testing.T) {
 		l.Close()
 	}
 }
+
+func TestLoggerLevels(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "levels.log")
+	l, err := util.NewLogger(p, false, util.DEBUG)
+	if err != nil {
+		t.Fatalf("NewLogger: %v", err)
+	}
+	l.Debug("debug-plain")
+	l.Debugf("debug-%d", 1)
+	l.Infof("info-%s", "fmt")
+	if err := l.SetLevel(util.INFO); err != nil {
+		t.Fatal(err)
+	}
+	l.Debugf("debug-%d", 2)
+	l.Infof("info-%s", "after")
+	l.Close()
+
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	for _, want := range []string{"DEBUG: ", "debug-plain", "debug-1", "INFO: ", "info-fmt", "info-after"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("log lacks %q: %q", want, got)
+		}
+	}
+	if strings.Contains(got, "debug-2") {
+		t.Errorf("debug message logged at INFO: %q", got)
+	}
+}

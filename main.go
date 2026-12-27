@@ -15,30 +15,45 @@ import (
 // There are no command line flags. Options come from the config.json file, and
 // the MESS_* environment variables documented in util/config.go override it.
 func main() {
-	//Read the configuration and die if it can't be read or is incomplete.
-	config, err := util.InitConfig("config.json")
-	if err != nil {
-		//No log files have been set up yet, so just dump the error to stderr
-		fmt.Fprintf(os.Stderr, "Cannot load the configuration: %v\n", err)
+	if err := run("config.json", serve); err != nil {
+		//No log files may have been set up yet, so just dump the error to stderr
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+}
+
+// run loads the configuration at configPath, builds the application and hands
+// the server to start. It returns when start does, or on the first setup error.
+func run(configPath string, start func(*util.Config, *application, *http.Server) error) error {
+	//Read the configuration and stop if it can't be read or is incomplete.
+	config, err := util.InitConfig(configPath)
+	if err != nil {
+		return fmt.Errorf("Cannot load the configuration: %v", err)
 	}
 
 	app, err := newApplication(config)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Could not create the application: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("Could not create the application: %v", err)
 	}
 	defer app.Logger.Close()
 
-	srv := newServer(config, app)
+	if err := start(config, app, newServer(config, app)); err != nil {
+		app.Logger.Printf("Server stopped: %v", err)
+		return err
+	}
+	return nil
+}
 
+// serve listens until the server fails: with TLS when a certificate and key are
+// configured, in plain HTTP otherwise.
+func serve(config *util.Config, app *application, srv *http.Server) error {
 	if config.TLSEnabled() {
 		app.Logger.Println("Starting Application with TLS on :" + strconv.Itoa(app.port))
-		app.Logger.Fatal(srv.ListenAndServeTLS(config.App.TLSCertFile, config.App.TLSKeyFile))
+		return srv.ListenAndServeTLS(config.App.TLSCertFile, config.App.TLSKeyFile)
 	}
 	app.Logger.Println("Starting Application without TLS on :" + strconv.Itoa(app.port) +
 		"; set tls_cert_file and tls_key_file unless a TLS proxy fronts it")
-	app.Logger.Fatal(srv.ListenAndServe())
+	return srv.ListenAndServe()
 }
 
 func newServer(config *util.Config, app *application) *http.Server {
