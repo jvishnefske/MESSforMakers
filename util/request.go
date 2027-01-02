@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
-	"strconv"
 	"strings"
 )
 
@@ -25,7 +24,8 @@ var sensitiveHeaders = map[string]bool{
 // never read, so form fields such as passwords cannot reach the log.
 func RequestSummary(r *http.Request) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s %s %s\n", r.Method, r.URL.RequestURI(), r.Proto)
+	writeToken(&b, r.Method)
+	fmt.Fprintf(&b, " %s %s\n", OneLine(r.URL.RequestURI()), OneLine(r.Proto))
 	fmt.Fprintf(&b, "Host: %q\n", r.Host)
 
 	names := make([]string, 0, len(r.Header))
@@ -39,24 +39,47 @@ func RequestSummary(r *http.Request) string {
 			if sensitiveHeaders[canonical] {
 				v = Redacted
 			}
-			fmt.Fprintf(&b, "%s: %q\n", logSafeName(canonical), v)
+			writeToken(&b, canonical)
+			// Sprintf, not Fprintf: %q escapes line breaks in the string it returns.
+			b.WriteString(fmt.Sprintf(": %q\n", v))
 		}
 	}
 	return b.String()
 }
 
-// logSafeName returns a header name as is when it is a valid HTTP token, and
-// quoted otherwise, so a crafted name cannot start a new log line.
-func logSafeName(name string) string {
-	if name == "" {
-		return `""`
+// tokenChars are the characters of an HTTP token (RFC 9110, section 5.6.2):
+// method and header names are tokens.
+const tokenChars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&'*+-.^_`|~"
+
+// logToken returns s, copied from tokenChars, when it is a non-empty HTTP
+// token, and false otherwise. A token cannot start a new log line.
+func logToken(s string) (string, bool) {
+	if s == "" {
+		return "", false
 	}
-	for i := 0; i < len(name); i++ {
-		c := name[i]
-		isToken := c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || strings.IndexByte("!#$%&'*+-.^_`|~", c) >= 0
-		if !isToken {
-			return strconv.Quote(name)
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		j := strings.IndexByte(tokenChars, s[i])
+		if j < 0 {
+			return "", false
 		}
+		b.WriteByte(tokenChars[j])
 	}
-	return name
+	return b.String(), true
+}
+
+// writeToken writes a method or header name as is when it is a valid HTTP
+// token, and quoted otherwise, so a crafted name cannot start a new log line.
+func writeToken(b *strings.Builder, name string) {
+	if token, ok := logToken(name); ok {
+		b.WriteString(token)
+		return
+	}
+	b.WriteString(fmt.Sprintf("%q", name))
+}
+
+// OneLine escapes carriage returns and line feeds, so that s cannot start a
+// new log line.
+func OneLine(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\r", `\r`), "\n", `\n`)
 }

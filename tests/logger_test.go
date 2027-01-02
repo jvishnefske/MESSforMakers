@@ -79,3 +79,16 @@ func TestLoggerLevels(t *testing.T) {
 		t.Errorf("debug message logged at INFO: %q", got)
 	}
 }
+
+func TestLoggerCloseReportsErrors(t *testing.T) {
+	l, err := util.NewLogger(filepath.Join(t.TempDir(), "close.log"), false, util.INFO)
+	if err != nil {
+		t.Fatalf("NewLogger: %v", err)
+	}
+	if err := l.Close(); err != nil {
+		t.Errorf("first Close: %v", err)
+	}
+	if err := l.Close(); err == nil {
+		t.Error("closing an already closed log file reported no error")
+	}
+}

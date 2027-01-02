@@ -24,7 +24,7 @@ func main() {
 
 // run loads the configuration at configPath, builds the application and hands
 // the server to start. It returns when start does, or on the first setup error.
-func run(configPath string, start func(*util.Config, *application, *http.Server) error) error {
+func run(configPath string, start func(*util.Config, *application, *http.Server) error) (err error) {
 	//Read the configuration and stop if it can't be read or is incomplete.
 	config, err := util.InitConfig(configPath)
 	if err != nil {
@@ -35,7 +35,13 @@ func run(configPath string, start func(*util.Config, *application, *http.Server)
 	if err != nil {
 		return fmt.Errorf("Could not create the application: %v", err)
 	}
-	defer app.Logger.Close()
+	// A log file that does not close cleanly may have lost lines: report it
+	// unless an earlier error is already being returned.
+	defer func() {
+		if cerr := app.Logger.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("Cannot close the log file: %v", cerr)
+		}
+	}()
 
 	if err := start(config, app, newServer(config, app)); err != nil {
 		app.Logger.Printf("Server stopped: %v", err)

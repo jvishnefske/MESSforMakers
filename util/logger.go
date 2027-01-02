@@ -54,9 +54,10 @@ func NewLogger(logfile string, dr bool, level int) (*Logger, error) {
 	return &logger, err
 }
 
-// Close should be deferred any time writing to a file is selected
-func (l *Logger) Close() {
-	l.file.Close()
+// Close closes the log file. It should be deferred any time writing to a file
+// is selected; an error means that log lines may have been lost.
+func (l *Logger) Close() error {
+	return l.file.Close()
 }
 
 // SetLevel allows changing the log level after a logger has been created.

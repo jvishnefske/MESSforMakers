@@ -58,3 +58,28 @@ func TestRequestSummaryQuotesInvalidHeaderNames(t *testing.T) {
 		t.Errorf("invalid names not quoted:\n%s", got)
 	}
 }
+
+func TestRequestSummaryQuotesInvalidMethods(t *testing.T) {
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Method = "GET\nFAKE"
+	got := util.RequestSummary(r)
+	if !strings.HasPrefix(got, `"GET\nFAKE" / HTTP/1.1`+"\n") {
+		t.Errorf("invalid method not quoted:\n%s", got)
+	}
+	r.Method = ""
+	if got := util.RequestSummary(r); !strings.HasPrefix(got, `"" / HTTP/1.1`+"\n") {
+		t.Errorf("empty method not quoted:\n%s", got)
+	}
+}
+
+func TestOneLineEscapesLineBreaks(t *testing.T) {
+	for in, want := range map[string]string{
+		"GET":               "GET",
+		"/a\r\nFAKE: entry": `/a\r\nFAKE: entry`,
+		"":                  "",
+	} {
+		if got := util.OneLine(in); got != want {
+			t.Errorf("OneLine(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

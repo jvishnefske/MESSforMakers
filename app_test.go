@@ -284,4 +284,10 @@ func TestRunBuildsTheAppAndStartsTheServer(t *testing.T) {
 	if err := run(cfg, neverStart); err == nil || err.Error() != "start must not be reached" {
 		t.Errorf("start error not returned: %v", err)
 	}
+	// A log file that cannot be closed at the end (here start already closed it)
+	// is reported, as log lines may have been lost.
+	closeFirst := func(_ *util.Config, app *application, _ *http.Server) error { return app.Logger.Close() }
+	if err := run(cfg, closeFirst); err == nil || !strings.Contains(err.Error(), "Cannot close the log file") {
+		t.Errorf("close error not returned: %v", err)
+	}
 }
