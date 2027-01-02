@@ -21,7 +21,7 @@ func (a *application) loggingHandler(h http.Handler) http.Handler {
 
 		t2 := time.Now()
 
-		a.Logger.Printf("[%s] %s %v\n", r.Method, r.URL.String(), t2.Sub(t1))
+		a.Logger.Printf("[%s] %s %v\n", util.OneLine(r.Method), util.OneLine(r.URL.String()), t2.Sub(t1))
 	})
 }
 
