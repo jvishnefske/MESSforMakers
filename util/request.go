@@ -7,21 +7,38 @@ import (
 	"strings"
 )
 
-// Redacted replaces the value of any header that can carry a credential.
+// Redacted replaces the value of every header that is not on the allowlist of
+// headerValue, so a credential (Authorization, Cookie, an API key, a CSRF token,
+// or one under a name nobody thought of) cannot reach the log.
 const Redacted = "[redacted]"
 
-var sensitiveHeaders = map[string]bool{
-	"Authorization":       true,
-	"Cookie":              true,
-	"Proxy-Authorization": true,
-	"Set-Cookie":          true,
-	"X-Api-Key":           true,
-	"X-Csrf-Token":        true,
+// headerValue returns the values of the header with the canonical name name
+// when it is one whose value is safe to log (content negotiation, size and
+// client type), and ok false for any other header. Each header is read with a
+// constant name, so only these values can flow to the log.
+func headerValue(h http.Header, name string) (values []string, ok bool) {
+	switch name {
+	case "Accept":
+		return h["Accept"], true
+	case "Accept-Encoding":
+		return h["Accept-Encoding"], true
+	case "Accept-Language":
+		return h["Accept-Language"], true
+	case "Content-Length":
+		return h["Content-Length"], true
+	case "Content-Type":
+		return h["Content-Type"], true
+	case "User-Agent":
+		return h["User-Agent"], true
+	}
+	return nil, false
 }
 
-// RequestSummary describes a request for debug logging: the request line and the
-// headers, sorted, with credential-bearing header values redacted. The body is
-// never read, so form fields such as passwords cannot reach the log.
+// RequestSummary describes a request for debug logging: the request line, the
+// host and the headers, sorted by name. Only the allowlisted headers of
+// headerValue show their values; every other header is listed by name with its
+// value Redacted. The body is never read, so form fields such as passwords
+// cannot reach the log.
 func RequestSummary(r *http.Request) string {
 	var b strings.Builder
 	writeToken(&b, r.Method)
@@ -35,16 +52,25 @@ func RequestSummary(r *http.Request) string {
 	sort.Strings(names)
 	for _, name := range names {
 		canonical := http.CanonicalHeaderKey(name)
-		for _, v := range r.Header[name] {
-			if sensitiveHeaders[canonical] {
-				v = Redacted
+		if values, ok := headerValue(r.Header, canonical); ok && name == canonical {
+			for _, v := range values {
+				writeHeader(&b, canonical, v)
 			}
-			writeToken(&b, canonical)
-			// Sprintf, not Fprintf: %q escapes line breaks in the string it returns.
-			b.WriteString(fmt.Sprintf(": %q\n", v))
+			continue
+		}
+		for range r.Header[name] {
+			writeHeader(&b, canonical, Redacted)
 		}
 	}
 	return b.String()
+}
+
+// writeHeader writes one `name: "value"` line, the value quoted with its line
+// breaks escaped.
+func writeHeader(b *strings.Builder, name, value string) {
+	writeToken(b, name)
+	// Sprintf, not Fprintf: %q escapes line breaks in the string it returns.
+	b.WriteString(fmt.Sprintf(": %q\n", value))
 }
 
 // tokenChars are the characters of an HTTP token (RFC 9110, section 5.6.2):
